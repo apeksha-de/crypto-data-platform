@@ -1,0 +1,26 @@
+version: 2
+models:
+  - name: dim_coin
+    description: "Coin dimension."
+    columns:
+      - name: coin_id
+        tests: [not_null, unique]
+      - name: symbol
+        tests: [not_null]
+
+  - name: fct_price_history
+    description: "Incremental daily price fact, one row per coin per day."
+    columns:
+      - name: price_key
+        tests: [not_null, unique]
+      - name: coin_id
+        tests:
+          - not_null
+          - relationships:                # referential integrity to the dimension
+              to: ref('dim_coin')
+              field: coin_id
+      - name: pct_change_24h
+        tests:
+          - dbt_utils.accepted_range:      # sanity range — catches bad data
+              min_value: -100
+              max_value: 1000000

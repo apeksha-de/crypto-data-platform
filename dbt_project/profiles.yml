@@ -1,0 +1,15 @@
+# Local profile (Postgres = Snowflake stand-in).
+# To go to real Snowflake: swap type to 'snowflake' and fill account/warehouse/role.
+# See docs/SWITCHING_TO_CLOUD.md
+crypto_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('WAREHOUSE_HOST', 'localhost') }}"
+      port: "{{ env_var('WAREHOUSE_PORT', '5433') | int }}"
+      user: "{{ env_var('WAREHOUSE_USER', 'dbt') }}"
+      password: "{{ env_var('WAREHOUSE_PASSWORD', 'dbt') }}"
+      dbname: "{{ env_var('WAREHOUSE_DB', 'analytics') }}"
+      schema: analytics
+      threads: 4

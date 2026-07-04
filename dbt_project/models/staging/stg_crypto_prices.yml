@@ -1,0 +1,9 @@
+version: 2
+models:
+  - name: stg_crypto_prices
+    description: "Cleaned, renamed crypto price records."
+    columns:
+      - name: coin_id
+        tests: [not_null]
+      - name: current_price
+        tests: [not_null]

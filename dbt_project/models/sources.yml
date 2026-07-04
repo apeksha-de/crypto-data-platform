@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: crypto_prices
+        description: "Raw crypto market snapshots landed from the Silver layer."
+        loaded_at_field: ingested_ts
+        freshness:                       # dbt source freshness = SLA monitoring
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 24, period: hour}
+        columns:
+          - name: coin_id
+            tests: [not_null]
