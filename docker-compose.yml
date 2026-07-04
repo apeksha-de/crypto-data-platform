@@ -1,0 +1,76 @@
+# docker-compose.yml — local platform: LocalStack (S3) + Postgres (warehouse) + Airflow.
+# Everything runs on your laptop; no cloud account or credit card required.
+
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.9.3-python3.11
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+    _PIP_ADDITIONAL_REQUIREMENTS: "boto3 requests pandas pyarrow psycopg2-binary pyspark==3.5.1 dbt-postgres==1.8.2 dbt-utils"
+    # Point the pipeline code at the in-network services:
+    S3_ENDPOINT_URL: http://localstack:4566
+    LAKE_BUCKET: crypto-lake
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_REGION: us-east-1
+    WAREHOUSE_HOST: warehouse
+    WAREHOUSE_PORT: "5432"
+    WAREHOUSE_DB: analytics
+    WAREHOUSE_USER: dbt
+    WAREHOUSE_PASSWORD: dbt
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./:/opt/airflow/project
+  depends_on:
+    - airflow-db
+    - localstack
+    - warehouse
+
+services:
+  localstack:                       # AWS S3 emulator
+    image: localstack/localstack:3.5
+    ports: ["4566:4566"]
+    environment:
+      SERVICES: s3
+      DEBUG: "0"
+
+  warehouse:                        # Snowflake stand-in
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dbt
+      POSTGRES_PASSWORD: dbt
+      POSTGRES_DB: analytics
+    ports: ["5433:5432"]            # host 5433 -> container 5432
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+
+  airflow-db:                       # Airflow metadata DB
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command: -c "airflow db migrate && airflow users create --username airflow --password airflow --firstname a --lastname s --role Admin --email a@example.com"
+    restart: on-failure
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports: ["8080:8080"]
+    restart: always
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    restart: always
+
+volumes:
+  warehouse-data:
+  airflow-db-data:
